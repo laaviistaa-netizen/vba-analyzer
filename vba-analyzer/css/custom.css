@@ -1,0 +1,334 @@
+/* d:/ssr/web/gimini power/vba-analyzer/css/custom.css */
+
+/* Header */
+.header-title {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+}
+
+.filename-text {
+    color: var(--text-muted);
+}
+
+.lang-switcher {
+    background: var(--bg-card2);
+    border: 1px solid var(--border-color);
+    color: var(--text-main);
+    border-radius: 9px;
+    padding: 6px 10px;
+    font-size: 11.5px;
+    outline: none;
+    cursor: pointer;
+    font-family: var(--font-main);
+}
+
+.file-size-badge {
+    background: var(--glow);
+    border: 1px solid var(--border-accent);
+    color: var(--accent);
+    display: inline-block;
+    padding: 0 8px;
+}
+
+/* Icons */
+.icon-accent {
+    color: var(--accent);
+}
+
+.icon-muted {
+    color: var(--text-muted);
+}
+
+/* Code View */
+.text-main-color {
+    color: var(--text-main);
+}
+
+.search-icon {
+    color: var(--text-muted);
+    font-size: 11px;
+}
+
+.text-accent-color {
+    color: var(--accent);
+}
+
+.overview-card-bg {
+    background: var(--bg-hover);
+    border: 1px solid var(--border-color);
+}
+
+.overview-card-text {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.recommendation-placeholder-text {
+    color: var(--text-muted);
+}
+
+/* Sidebar */
+.sidebar-border-b {
+    border-color: var(--border-color);
+}
+
+.sidebar-header-text {
+    color: var(--text-main);
+}
+
+.stat-pill-ai {
+    background: rgba(167,139,250,0.1);
+    border-color: rgba(167,139,250,0.3);
+    color: #c4b5fd;
+}
+
+/* Global Tabs */
+.global-tabs-border {
+    border-color: var(--border-color);
+}
+
+.dynamic-tabs-border {
+    border-color: var(--border-color);
+}
+
+
+/* Tools Sidebar */
+.tools-header {
+    font-size: 8.5px;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 18px;
+    padding: 0 4px;
+    width: 100%;
+    text-align: center;
+}
+
+/* Modals */
+.modal-overlay {
+    display: none; /* Initial state, JS will toggle flex */
+}
+
+.modal-container {
+    background: var(--bg-card);
+    border: 1px solid var(--border-accent);
+    border-radius: 20px;
+    padding: 24px;
+    width: 90%;
+    box-shadow: 0 40px 80px rgba(0,0,0,0.6);
+    overflow: auto; /* Added for consistency with original */
+}
+
+.modal-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 16px;
+}
+
+.modal-close-btn {
+    color: #f87171;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    font-size: 16px;
+}
+
+.form-label {
+    display: block;
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+}
+
+.form-input {
+    width: 100%;
+    background: var(--bg-base);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 11px 14px;
+    color: var(--text-main);
+    outline: none;
+    font-size: 13px;
+    font-family: var(--font-mono);
+    transition: border-color 0.2s;
+}
+
+.form-input:focus {
+    border-color: var(--accent);
+}
+
+/* Loading Overlay */
+.loading-overlay {
+    display: none; /* Initial state, JS will toggle flex */
+}
+
+.loading-progress-text {
+    color: var(--text-muted);
+}
+
+/* Specific Button Styles */
+.header-btn-accent {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+}
+
+.header-btn-excel {
+    color: #10b981;
+    border-color: rgba(16, 185, 129, 0.3);
+    background: rgba(16, 185, 129, 0.05);
+}
+
+/* Dynamic Content Wrapper */
+.dynamic-content-wrapper {
+    padding: 24px;
+    max-width: 860px;
+    margin: 0 auto;
+    width: 100%;
+}
+
+.clean-workspace-msg {
+    color: #10b981;
+    font-weight: 700;
+    font-size: 15px;
+}
+
+.critical-module-card {
+    margin-bottom: 10px;
+    background: var(--bg-card2);
+    border: 1px solid var(--border-color);
+    border-left: 3px solid #f43f5e;
+    padding: 16px;
+    border-radius: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+}
+
+.critical-mod-name {
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 4px;
+}
+
+.system-tab-item-card, .issue-summary-card {
+    margin-bottom: 10px;
+    background: var(--bg-card2);
+    border: 1px solid var(--border-color);
+    border-left: 3px solid var(--accent);
+    padding: 14px;
+    border-radius: 12px;
+    position: relative;
+}
+
+.issue-summary-card {
+    border-left-color: #f43f5e;
+}
+
+.jump-line-btn {
+    font-size: 10px;
+    background: var(--accent);
+    color: #fff;
+    padding: 5px 12px;
+    border-radius: 7px;
+    border: none;
+    cursor: pointer;
+    font-family: var(--font-main);
+}
+
+.tab-close-icon {
+    margin-left: 4px;
+    opacity: 0.5;
+    transition: all 0.2s;
+}
+.tab-close-icon:hover {
+    color: #f87171;
+    opacity: 1;
+}
+
+.missing-opt-item {
+    cursor: pointer;
+    color: var(--text-main);
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    font-size: 12.5px;
+    transition: all 0.15s;
+}
+.missing-opt-item:hover {
+    border-color: var(--accent);
+    background: var(--bg-hover);
+}
+
+/* Utility Inline Style Replacements */
+.border-color-var {
+    border-color: var(--border-color);
+}
+
+.bg-color-var {
+    background: var(--border-color);
+}
+
+.text-muted-small {
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--text-muted);
+}
+
+.header-subtitle {
+    color: var(--text-muted);
+    font-weight: 400;
+    font-size: 13px;
+}
+
+.text-muted-xs {
+    color: var(--text-muted);
+    font-size: 11px;
+}
+
+.search-icon-style {
+    color: var(--text-muted);
+    font-size: 11px;
+}
+
+.workspace-header {
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--text-muted);
+}
+
+.section-divider {
+    border-color: var(--border-color);
+}
+
+.card-border {
+    border-color: var(--border-color);
+}
+
+.accent-highlight {
+    color: var(--accent);
+}
+
+.bg-hover-card {
+    background: var(--bg-hover);
+    border: 1px solid var(--border-color);
+}
+
+.text-main-mono {
+    color: var(--text-main);
+    font-family: var(--font-mono);
+}
+
+.dash-value-accent {
+    color: var(--accent);
+}

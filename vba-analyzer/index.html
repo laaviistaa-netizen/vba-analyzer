@@ -1,0 +1,283 @@
+﻿<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SA Enterprise | Ultimate VBA Analyzer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- ✨ NEW: Libraries for Excel file processing (v2.5) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.6/purify.min.js"></script>
+    <link rel="stylesheet" href="css/custom.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,300&family=Cairo:wght@400;600;700;900&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <!-- ✨ NEW: Enhanced CSS for new features and UI improvements (v3.0) -->
+    <link rel="stylesheet" href="css/enhanced.css">
+</head>
+<body data-theme="dark" class="flex flex-col h-screen">
+    <div id="pdf-render-stage"></div>
+    <div id="loading-overlay">
+        <div class="loader-ring"></div>
+        <h2 class="text-base font-semibold tracking-tight">Processing Workspace</h2>
+        <p class="text-xs mt-2 text-muted-small" id="loading-progress">Analyzing modules and building call graphs…</p>
+    </div>
+    <div id="drop-zone">
+        <i class="fa-solid fa-cloud-arrow-up mb-4 text-5xl icon-accent"></i>
+        <span>Drop JSON, VBA (.bas, .cls, .frm) or Excel (.xlsx, .xlsm) files to analyze</span>
+    </div>
+    <button id="exit-zen-btn" onclick="exitZenMode()">
+        <i class="fa-solid fa-compress"></i>
+        <span data-i18n="exitFullscreen">Exit Full Screen</span>
+    </button>
+
+    <header class="h-[58px] flex items-center justify-between px-5 shrink-0 z-40">
+        <div class="flex items-center gap-3">
+            <div class="sa-logo">SA</div>
+            <div>
+                <h1 class="header-title leading-tight">Sayed Allam <span class="header-subtitle">Enterprise</span></h1>
+                <div class="flex items-center gap-2 mt-0.5">
+                    <p id="fileName" class="text-[10px] uppercase tracking-wider text-muted-small" data-i18n="awaiting">Awaiting File</p>
+                    <span id="fileSize" class="text-[9px] px-2 py-0.5 rounded-full hidden file-size-badge"></span>
+                </div>
+            </div>
+        </div>
+        <div class="hidden md:flex clock-pill"><i class="fa-regular fa-circle-dot text-[var(--accent)] animate-pulse"></i><span id="live-clock"></span></div>
+        <div class="flex items-center gap-2">
+            <button class="header-btn" onclick="enterZenMode()" title="Full Screen"><i class="fa-solid fa-expand icon-accent"></i></button>
+            <select id="langSwitcher" class="lang-switcher" title="Change language" aria-label="Change language" onchange="changeLanguage()"><option value="en">🇬🇧 EN</option><option value="ar">🇪🇬 AR</option><option value="es">🇪🇸 ES</option><option value="fr">🇫🇷 FR</option><option value="de">🇩🇪 DE</option><option value="zh">🇨🇳 ZH</option></select>
+            <button class="header-btn" title="Toggle theme" aria-label="Toggle theme" onclick="toggleTheme()"><i class="fa-solid fa-moon" id="theme-icon"></i></button>
+            <button class="header-btn header-btn-excel" onclick="openExcelExtractor()" title="Extract code from Excel file">
+                <i class="fa-solid fa-file-excel"></i> <span class="hidden sm:inline">Extract from Excel</span>
+            </button>
+            <button class="header-btn" title="Analyze Code Snippet" onclick="openSnippetAnalyzer()">
+                <i class="fa-solid fa-paste icon-accent"></i> <span class="hidden sm:inline">Analyze Snippet</span>
+            </button>
+            <button class="header-btn" title="Upload file" onclick="document.getElementById('fileInput').click()"><i class="fa-solid fa-upload icon-accent"></i> <span class="hidden sm:inline" data-i18n="upload">Upload</span></button>
+            <input type="file" id="fileInput" accept=".json,.bas,.cls,.frm,.txt,.xlsx,.xls,.xlsm" multiple class="hidden" aria-label="Upload files" title="Upload JSON, VBA or Excel files">
+            <button class="header-btn" title="Reset application" aria-label="Reset application" onclick="resetApp()"><i class="fa-solid fa-trash-can text-rose-400"></i></button>
+            <button class="header-btn" title="Open settings" onclick="openSettings()"><i class="fa-solid fa-gear"></i></button>
+        </div>
+    </header>
+
+    <div class="flex flex-1 overflow-hidden">
+        <aside class="workspace-sidebar shrink-0">
+            <div class="px-4 py-3 border-b card-border"><span class="workspace-header" data-i18n="workspace">Workspace</span></div>
+            <div class="flex-1 overflow-y-auto px-3 py-3 custom-scrollbar" id="sidebar-content">
+                <div class="sidebar-section-hdr" onclick="toggleSec('excelObjects', this)"><span>📄 <span data-i18n="sheets">Sheets</span> (<span id="sCount">0</span>)</span><i class="fa-solid fa-chevron-right text-[9px] transition-transform"></i></div> 
+                <div id="excelObjects" class="mb-3 space-y-0.5 hidden"></div>
+                <div class="sidebar-section-hdr" onclick="toggleSec('formsList', this)"><span>🧩 <span data-i18n="forms">Forms</span> (<span id="fCount">0</span>)</span><i class="fa-solid fa-chevron-right text-[9px] transition-transform"></i></div>
+                <div id="formsList" class="mb-3 space-y-0.5 hidden"></div>
+                <div class="sidebar-section-hdr" onclick="toggleSec('modulesList', this)"><span>⚙️ <span data-i18n="modules">Modules</span> (<span id="mCount">0</span>)</span><i class="fa-solid fa-chevron-right text-[9px] transition-transform"></i></div>
+                <div id="modulesList" class="mb-3 space-y-0.5 hidden"></div>
+            </div>
+        </aside>
+ 
+        <main class="flex-1 flex flex-col overflow-hidden p-5">
+            <div class="flex gap-2 mb-4 border-b pb-3 shrink-0 w-full items-center justify-between card-border" id="global-tabs">
+                <div class="flex gap-2 items-center flex-wrap flex-1">
+                    <button class="tab-btn active" onclick="switchMainView('dashboard')"><i class="fa-solid fa-chart-pie"></i> <span data-i18n="dash">Dashboard</span></button>
+                    <div id="dynamic-tabs" class="flex gap-2 border-l pl-2 ml-1 flex-wrap card-border"></div>
+                </div>
+                <div class="flex gap-2 items-center">
+                    <div class="search-bar hidden" id="search-container"><i class="fa-solid fa-magnifying-glass search-icon-style"></i><input type="text" id="searchInput" title="Search code" placeholder="Search code…" onkeyup="performSearch()"></div>
+                    <button onclick="closeAllTabs()" class="text-[11px] flex items-center gap-2 px-3 py-1.5 rounded-lg transition-colors text-rose-500 bg-rose-600/10 border border-rose-600/20 hover:bg-rose-600/20"><i class="fa-regular fa-rectangle-xmark"></i> <span data-i18n="closeAll">Close All</span></button>
+                </div>
+            </div>
+
+            <div id="view-dashboard" class="flex-1 overflow-y-auto custom-scrollbar pr-1 space-y-5 pb-10"> 
+                <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
+                    <div class="dash-card dash-card-glow"><div class="dash-title" data-i18n="health">Health Score</div><h3 class="dash-value text-yellow-400" id="dash-score">—</h3></div>
+                    <div class="dash-card dash-card-glow border-rose-500/30">
+                        <div class="dash-title"><i class="fa-solid fa-clock-rotate-left mr-1"></i> Technical Debt</div>
+                        <h3 class="dash-value text-rose-400" id="dash-tech-debt">0h 0m</h3>
+                        <p class="text-[10px] text-muted-small mt-1">Est. time to fix all issues</p>
+                    </div>
+                    <div class="dash-card cursor-pointer" onclick="renderIssuesSummary(riskData, 'Security Risks')"><div class="flex justify-between items-start"><span class="dash-title" data-i18n="risks">Total Risks</span><i class="fa-solid fa-shield-virus text-rose-500 text-sm opacity-60"></i></div><h3 class="dash-value text-rose-400" id="dash-risks">0</h3></div>
+                    <div class="dash-card cursor-pointer" onclick="renderIssuesSummary(perfData, 'Performance Issues')"><div class="flex justify-between items-start"><span class="dash-title" data-i18n="perf">Perf Issues</span><i class="fa-solid fa-bolt text-yellow-500 text-sm opacity-60"></i></div><h3 class="dash-value text-yellow-400" id="dash-perf">0</h3></div>
+                    <div class="dash-card"><div class="dash-title" data-i18n="lines">Total Lines</div><h3 class="dash-value text-main-color" id="dash-lines">0</h3></div>
+                    <div class="dash-card"><div class="dash-title" data-i18n="avgSize">Avg Module Size</div><h3 class="dash-value dash-value-accent" id="dash-avg-size">0</h3></div>
+                </div>
+ 
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <div class="dash-card"><div class="dash-title" data-i18n="publicFuncs">Public Functions</div><h3 class="dash-value text-purple-400" id="dash-public">0</h3></div>
+                    <div class="dash-card"><div class="dash-title" data-i18n="commentsRatio">Comments Ratio</div><h3 class="dash-value text-emerald-400" id="dash-comments">0%</h3></div>
+                    <div class="dash-card cursor-pointer" onclick="showMissingOptionExplicit()"><div class="dash-title" data-i18n="optExplicit">Option Explicit</div><h3 class="dash-value text-cyan-400" id="dash-opt-explicit">0%</h3></div>
+                    <div class="dash-card cursor-pointer" onclick="showLongestFunction()"><div class="dash-title" data-i18n="longestFunc">Longest Function</div><h3 class="dash-value text-orange-400" id="dash-longest">0</h3></div>
+                </div>
+ 
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
+                    <div class="dash-card lg:col-span-1">
+                        <div class="dash-title mb-4" data-i18n="overview">Workspace Overview</div>
+                        <div class="flex flex-col gap-2">
+                            <div class="flex justify-between items-center p-4 rounded-xl cursor-pointer transition-all hover:translate-x-1 bg-hover-card" onclick="renderOverviewDetails('subs')"><span class="overview-card-text"><i class="fa-solid fa-code text-purple-400 mr-2"></i><span data-i18n="subs">Sub Procedures</span></span><span class="font-mono text-lg text-main-mono" id="dash-subs">0</span></div>
+                            <div class="flex justify-between items-center p-4 rounded-xl cursor-pointer transition-all hover:translate-x-1 bg-hover-card" onclick="renderOverviewDetails('funcs')"><span class="overview-card-text"><i class="fa-solid fa-code-branch text-blue-400 mr-2"></i><span data-i18n="funcs">Functions Details</span></span><span class="font-mono text-lg text-main-mono" id="dash-funcs">0</span></div>
+                            <div class="flex justify-between items-center p-4 rounded-xl cursor-pointer transition-all hover:translate-x-1 bg-hover-card" onclick="renderOverviewDetails('critical')"><span class="overview-card-text"><i class="fa-solid fa-triangle-exclamation text-rose-400 mr-2"></i><span data-i18n="critical">Critical Modules</span></span><span class="font-mono text-lg text-main-mono" id="dash-crit">0</span></div>
+                        </div>
+                    </div>
+                    <div class="dash-card lg:col-span-1"><div class="dash-title mb-3" data-i18n="complexity">Complexity Chart</div><div class="h-44 w-full relative"><canvas id="complexityChart"></canvas></div></div>
+                    <div class="dash-card lg:col-span-1"><div class="dash-title mb-3" data-i18n="riskDist">Risk Distribution</div><div class="h-44 w-full relative"><canvas id="riskPieChart"></canvas></div></div>
+                    <div class="dash-card lg:col-span-1">
+                        <div class="dash-title mb-3">Code Health Radar</div>
+                        <div class="h-44 w-full relative"><canvas id="healthRadarChart"></canvas></div>
+                    </div>
+                </div>
+ 
+                <div class="dash-card"><div class="dash-title mb-4 text-main-color" data-i18n="smartRecs">🤖 Smart Recommendations</div><div id="recommendations-list"><div class="filename-text text-sm">Upload JSON to analyze workspace.</div></div></div>
+ 
+                <div class="dash-card overflow-hidden">
+                    <div class="flex justify-between items-center mb-4">
+                        <span class="dash-title" data-i18n="modOverview">Modules Overview</span>
+                        <div class="flex gap-2">
+                            <button class="header-btn" onclick="exportModulesCSV()"><i class="fa-solid fa-download text-emerald-400"></i> <span data-i18n="exportCsv">Export CSV</span></button>
+                            <button class="header-btn" title="Display call graph" onclick="showCallGraph()"><i class="fa-solid fa-diagram-project icon-accent"></i> Call Graph</button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto custom-scrollbar pb-2">
+                        <table class="modules-table" id="modules-table"><thead><tr><th>Module</th><th>Lines</th><th>Risks</th><th>Perf</th><th>Public Funcs</th><th>Actions</th></tr></thead><tbody id="modules-tbody"><tr><td colspan="6" class="text-center p-4 text-muted-xs">No data</td></tr></tbody></table>
+                    </div>
+                </div>
+            </div> 
+ 
+            <div id="view-code" class="hidden flex-1 flex flex-col min-h-0 w-full">
+                <div class="flex justify-between items-center mb-3 shrink-0 px-1">
+                    <div class="flex items-center gap-3"><i class="fa-solid fa-file-code icon-muted" id="mod-icon"></i><span class="font-mono text-sm font-bold text-main-color" id="current-mod-title">Module</span></div>
+                    <div class="flex gap-2"><span id="badge-raw" class="hidden stat-pill blue"><i class="fa-solid fa-code"></i> <span data-i18n="rawBadge">Raw</span></span><span id="badge-fixed" class="hidden stat-pill green"><i class="fa-solid fa-wand-magic-sparkles"></i> <span data-i18n="fixedBadge">Fixed</span></span><span id="badge-ai" class="hidden stat-pill stat-pill-ai"><i class="fa-solid fa-brain"></i> <span data-i18n="aiBadge">AI Audit</span></span></div>
+                </div>
+                <div class="code-container font-mono" id="code-output-wrapper"><div id="code-output" class="flex-1 overflow-y-auto custom-scrollbar w-full h-full"></div><textarea id="liveEditor" class="live-editor-area custom-scrollbar" title="Edit code" aria-label="Edit code" spellcheck="false"></textarea></div>
+            </div>
+        </main>
+ 
+        <aside class="tools-sidebar shrink-0">
+            <div class="tools-header" data-i18n="tools">Tools</div> 
+            <button class="tool-btn active" id="btn_raw" onclick="switchViewMode('raw')"><i class="fa-solid fa-code icon-accent"></i><span class="tool-text" data-i18n="rawMode">Raw Code</span></button> 
+            <button class="tool-btn" id="btn_fixed" onclick="switchViewMode('fixed')"><i class="fa-solid fa-wand-magic-sparkles text-yellow-400"></i><span class="tool-text" data-i18n="fixMode">Auto Fix</span></button>
+            <button class="tool-btn" id="btn_ai" onclick="switchViewMode('ai')"><i class="fa-solid fa-brain text-purple-400"></i><span class="tool-text" data-i18n="aiMode">AI Audit</span></button>
+            <div class="tool-divider"></div>
+            <button class="tool-btn" onclick="validateSyntax()"><i class="fa-solid fa-spell-check text-orange-400"></i><span class="tool-text" data-i18n="checkErr">Check Errors</span></button>
+            <button class="tool-btn" id="btn_edit" onclick="toggleEditor()"><i class="fa-solid fa-pen text-slate-400"></i><span class="tool-text" id="lbl_edit" data-i18n="edit">Edit</span></button>
+            <button class="tool-btn hidden" id="btn_apply" onclick="applyFixes()"><i class="fa-solid fa-check text-emerald-400"></i><span class="tool-text text-emerald-400" data-i18n="apply">Apply Fixes</span></button>
+            <button class="tool-btn" onclick="restoreOriginal()"><i class="fa-solid fa-clock-rotate-left text-teal-400"></i><span class="tool-text" data-i18n="restore">Restore Module</span></button>
+            <button class="tool-btn" onclick="restoreFullProject()"><i class="fa-solid fa-undo-alt text-teal-500"></i><span class="tool-text">Restore All</span></button>
+            <div class="tool-divider"></div>
+            <button class="tool-btn" onclick="copyCode()"><i class="fa-regular fa-copy text-slate-300"></i><span class="tool-text" data-i18n="copy">Copy</span></button>
+            <button class="tool-btn" onclick="saveTXT()"><i class="fa-solid fa-file-lines text-slate-300"></i><span class="tool-text" data-i18n="saveTxt">Save TXT</span></button>
+            <button class="tool-btn" onclick="exportWord()"><i class="fa-solid fa-file-word text-blue-500"></i><span class="tool-text" data-i18n="expWord">Export Word</span></button>
+            <button class="tool-btn" onclick="exportPDF()"><i class="fa-solid fa-file-pdf text-rose-500"></i><span class="tool-text">Export PDF</span></button>
+            <button class="tool-btn" onclick="exportExecutiveReportPDF()"><i class="fa-solid fa-file-invoice text-indigo-500"></i><span class="tool-text" data-i18n="executiveReport">Executive Report</span></button>
+            <button class="tool-btn" onclick="exportFullProjectPDF()"><i class="fa-solid fa-file-pdf text-emerald-500"></i><span class="tool-text" data-i18n="exportAllPdf">Export All PDF</span></button>
+            <button class="tool-btn" onclick="exportFullReport()"><i class="fa-solid fa-file-export text-emerald-500"></i><span class="tool-text" data-i18n="fullReport">Full JSON</span></button>
+        </aside>
+    </div>  
+ 
+    <!-- Native Excel Extractor Modal -->
+    <div id="excelExtractModal" class="hidden fixed inset-0 z-[4000] modal-overlay" onclick="if(event.target===this)closeExcelExtractor()">
+        <div class="modal-container max-w-[600px] max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="modal-title"><i class="fa-solid fa-file-excel mr-2 text-emerald-500"></i>Extract Code from Excel</h2>
+                <button title="Close" aria-label="Close" onclick="closeExcelExtractor()" class="modal-close-btn"><i class="fa-solid fa-times"></i></button>
+            </div>
+            
+            <div class="space-y-3 mb-5 text-main-color text-[13px] leading-relaxed">
+                <p>Excel binary files (.xlsm, .xlsb) encrypt their code. To analyze them instantly without servers, follow these quick steps:</p>
+                <ol class="list-decimal list-inside space-y-2 ml-2 text-muted-small">
+                    <li>Open your Excel workbook.</li>
+                    <li>Press <strong class="text-main-color">Alt + F11</strong> to open the VBA Editor.</li>
+                    <li>Go to <strong class="text-main-color">Insert > Module</strong> and paste the code below.</li>
+                    <li>Press <strong class="text-main-color">F5</strong> to run it.</li>
+                    <li>A folder will automatically open. Drag and drop all its files directly into this website!</li>
+                </ol>
+            </div>
+
+            <div class="relative mb-2">
+                <pre id="extractorCode" class="custom-scrollbar bg-[#0f172a] p-4 rounded-xl border border-[var(--border-glass)] font-mono text-[11px] text-[#38bdf8] max-h-[200px] overflow-y-auto whitespace-pre-wrap">Sub SA_ExportAllVBAComponents()
+    On Error GoTo ErrorHandler
+    Dim vbComp As Object, fso As Object, exportPath As String, ext As String
+    If ActiveWorkbook.Path = "" Then MsgBox "Save workbook first!", vbExclamation: Exit Sub
+    Set fso = CreateObject("Scripting.FileSystemObject")
+    exportPath = ActiveWorkbook.Path & "\SA_VBA_Export_" & Format(Now, "yymmdd_hhmmss") & "\"
+    If Not fso.FolderExists(exportPath) Then fso.CreateFolder exportPath
+    For Each vbComp In ActiveWorkbook.VBProject.VBComponents
+        Select Case vbComp.Type
+            Case 1: ext = ".bas"
+            Case 2, 100: ext = ".cls"
+            Case 3: ext = ".frm"
+            Case Else: ext = ".txt"
+        End Select
+        If vbComp.Type = 100 And vbComp.CodeModule.CountOfLines < 3 Then GoTo Skip
+        vbComp.Export exportPath & vbComp.Name & ext
+Skip:
+    Next vbComp
+    Shell "explorer.exe """ & exportPath & """", vbNormalFocus
+    Exit Sub
+ErrorHandler:
+    MsgBox "Enable 'Trust access to VBA project object model' in Trust Center.", vbCritical
+End Sub</pre>
+                <button onclick="copyExtractorCode()" class="absolute top-2 right-2 bg-[var(--accent)] text-white border-none py-1.5 px-3 rounded-lg text-[11px] cursor-pointer transition-colors hover:opacity-90"><i class="fa-solid fa-copy mr-1"></i> Copy</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="callGraphModal" class="hidden fixed inset-0 z-[3000] modal-overlay" onclick="if(event.target===this)closeCallGraph()">
+        <div class="modal-container max-w-[760px] max-h-[80vh]">
+            <div class="flex justify-between items-center mb-4"><h3 class="modal-title"><i class="fa-solid fa-diagram-project mr-2"></i>Call Graph</h3><button title="Close call graph" aria-label="Close call graph" onclick="closeCallGraph()" class="modal-close-btn"><i class="fa-solid fa-times"></i></button></div>
+            <div id="callGraphContent" class="text-sm space-y-2"></div>
+        </div>
+    </div>
+    <div id="settingsModal" class="hidden fixed inset-0 z-[2000] modal-overlay"> 
+        <div class="modal-container max-w-[400px]"> 
+            <h2 class="modal-title"><i class="fa-solid fa-gear mr-2"></i>Configuration</h2> 
+            <div class="mb-5"><label for="apiKeyInput" class="form-label">Google Gemini API Key</label><input type="password" id="apiKeyInput" class="form-input" placeholder="AIzaSy…"></div> 
+            <div class="flex justify-end gap-3"><button onclick="closeSettings()" class="header-btn">Cancel</button><button onclick="saveSettings()" title="Save settings" class="header-btn header-btn-accent">Save</button></div> 
+        </div>
+    </div>
+
+    <!-- Manual Snippet Analyzer Modal -->
+    <div id="snippetAnalyzerModal" class="hidden fixed inset-0 z-[5000] modal-overlay" onclick="if(event.target===this)closeSnippetAnalyzer()">
+        <div class="modal-container max-w-[90vw] lg:max-w-[800px] h-[90vh] flex flex-col">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="modal-title"><i class="fa-solid fa-paste mr-2 text-cyan-400"></i>VBA Code Snippet Analyzer</h2>
+                <button title="Close" aria-label="Close" onclick="closeSnippetAnalyzer()" class="modal-close-btn"><i class="fa-solid fa-times"></i></button>
+            </div>
+            <div class="flex-1 flex flex-col lg:flex-row gap-4 min-h-0">
+                <!-- Input Panel -->
+                <div class="flex-1 flex flex-col">
+                    <textarea id="snippetInput" class="form-input flex-1 resize-none custom-scrollbar" placeholder="Paste your VBA code here... e.g., Sub MyMacro() ... End Sub"></textarea>
+                    <button id="analyzeSnippetBtn" onclick="analyzeSnippet()" class="header-btn header-btn-accent mt-3 w-full justify-center" disabled>
+                        <i class="fa-solid fa-microchip"></i> Analyze Code
+                    </button>
+                </div>
+                <!-- Results Panel -->
+                <div id="snippetResultsContainer" class="flex-1 flex flex-col bg-base rounded-lg border card-border p-4 overflow-y-auto custom-scrollbar">
+                    <div class="text-center text-muted-xs p-10 m-auto"><i class="fa-solid fa-wand-magic-sparkles text-3xl mb-4 text-cyan-400"></i><p>Analysis results will appear here.</p></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/state.js"></script>
+    <script src="js/db.js"></script>
+    <script src="js/ui/dashboard.js"></script>
+    <script src="js/ui/codeView.js"></script>
+    <script src="js/ui/sidebar.js"></script>
+    <script src="js/ui/modals.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/analyzer.js"></script>
+    <script src="js/app.js"></script>
+
+    <!-- ✨ NEW: Scripts for Excel file processing (v2.5) -->
+    <script src="js/excelExtractor.js"></script>
+    <script src="js/xlsxSupport.js"></script>
+
+    <!-- ✨ NEW: Bug Fixes & Performance Improvements (v3.0) -->
+    <script src="js/bugfixes.js"></script>
+
+    <!-- ✨ NEW: Enhanced Features (v3.0) -->
+    <script src="js/enhanced-features.js"></script>
+
+    <script src="js/index.js"></script>
+</body>
+</html>
